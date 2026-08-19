@@ -111,6 +111,16 @@ class CLIPVisionTower_VisionZip(nn.Module):
                             target_indices=target_indices,
                             assign_one_hot=assign_one_hot,
                             all_indices=all_indices,
+
+                            hidden_states_filtered=
+                                hidden_states_filtered,
+
+                            contextual_tokens=
+                                hidden_states_save[
+                                    :,
+                                    dominant_num + 1:,
+                                    :
+                                ],
                         ),
                 }
 
