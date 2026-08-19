@@ -22,7 +22,7 @@ from transformers import CLIPVisionModel, CLIPImageProcessor, CLIPVisionConfig
 from transformers.models.clip.modeling_clip import CLIPEncoderLayer, CLIPAttention, CLIPEncoder
 
 from .utils import CLIPAttention_forward, CLIP_EncoderLayer_forward
-
+from .provenance import build_contextual_group_provenance
 
 
 class CLIPVisionTower_VisionZip(nn.Module):
@@ -81,6 +81,38 @@ class CLIPVisionTower_VisionZip(nn.Module):
 
             # Merge with target hidden states and concatenate
             hidden_states_save = torch.cat([dominant_tokens, contextual_tokens], dim=1).to(images.dtype)
+            # -------------------------------------------------
+            # Stage 3 provenance instrumentation
+            #
+            # Observation only:
+            # inference tensors above are already finalized.
+            # -------------------------------------------------
+            if getattr(
+                self,
+                "_visionzip_provenance_enabled",
+                False,
+            ):
+                self._visionzip_last_provenance = {
+                    "compressed_feature_shape":
+                        list(hidden_states_save.shape),
+
+                    "dominant_indices":
+                        all_indices
+                        .detach()
+                        .cpu()
+                        .tolist(),
+
+                    "contextual_count":
+                        int(contextual_num),
+
+                    "batches":
+                        build_contextual_group_provenance(
+                            mask=mask,
+                            target_indices=target_indices,
+                            assign_one_hot=assign_one_hot,
+                            all_indices=all_indices,
+                        ),
+                }
 
         return hidden_states_save, all_indices
 
